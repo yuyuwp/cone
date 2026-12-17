@@ -8,6 +8,77 @@
   <meta name="description" content="Cone is a private, browser-based M3U and IPTV player. Import playlists, organize channels, and watch HLS streams with familiar media controls.">
   <title>Cone — Your playlist. Your player.</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171717'/%3E%3Cpath d='M28 11h8l15 39H13Z' fill='%23ff8800'/%3E%3Cpath d='M24 23h16l3 8H21Zm-6 16h28l3 8H15Z' fill='%23fff5e6'/%3E%3Crect x='8' y='49' width='48' height='6' rx='3' fill='%23ff8800'/%3E%3C/svg%3E">
+  <!-- Preloader: plain CSS so it paints before Tailwind and the fonts arrive. -->
+  <style>
+    html.cone-loading { background:#ff8800; }
+    html.cone-loading body { overflow:hidden; }
+    #preloader { position:fixed; inset:0; z-index:2147483000; display:grid; place-items:center; background:#ff8800; color:#171717; cursor:default; -webkit-user-select:none; user-select:none;
+      clip-path:circle(150vmax at var(--px,50%) var(--py,50%)); transition:clip-path .75s cubic-bezier(.76,0,.24,1); }
+    #preloader.pl-out { clip-path:circle(0px at var(--px,50%) var(--py,50%)); pointer-events:none; }
+    .pl-lockup { display:flex; align-items:baseline; gap:clamp(12px,2.2vw,24px); }
+    .pl-mark { width:clamp(72px,15vw,136px); height:auto; overflow:visible; }
+    .pl-mark * { transform-box:fill-box; }
+    .pl-word { display:flex; align-items:baseline; font:600 clamp(54px,11.5vw,104px)/1 "Space Grotesk",system-ui,sans-serif; letter-spacing:-.055em; }
+    /* Letters rise from behind their own baseline; clip-path keeps each glyph's baseline intact. */
+    .pl-mask { display:inline-block; clip-path:inset(-.4em -.2em 0 -.2em); }
+    .pl-ch { display:inline-block; }
+    .pl-dot { display:inline-block; width:.15em; height:.15em; margin-left:.06em; border-radius:50%; background:#fff1dc; transform-origin:50% 100%; }
+    .pl-drop { opacity:0; }
+    .pl-wave { opacity:0; transform-box:view-box; transform-origin:24px 5px; }
+
+    /* The story: a dot falls and becomes the ground, the cone rises on it,
+       its stripes fill like signal bars, it broadcasts, the name tunes in,
+       and a last dot ends the sentence. */
+    .pl-play .pl-drop { animation:pl-drop .74s linear both; }
+    .pl-play .pl-base { transform-origin:50% 50%; animation:pl-show 0s .72s both, pl-base .34s cubic-bezier(.2,.9,.3,1.25) .72s both; }
+    .pl-play .pl-body { transform-origin:50% 100%; animation:pl-rise .46s cubic-bezier(.3,1.45,.5,1) .95s both; }
+    .pl-play .pl-s1 { transform-origin:0 50%; animation:pl-fill .26s cubic-bezier(.3,.7,.3,1) 1.3s both; }
+    .pl-play .pl-s2 { transform-origin:0 50%; animation:pl-fill .24s cubic-bezier(.3,.7,.3,1) 1.42s both; }
+    .pl-play .pl-w1 { animation:pl-wave .72s ease-out 1.58s 2 both; }
+    .pl-play .pl-w2 { animation:pl-wave .72s ease-out 1.72s 2 both; }
+    .pl-play .pl-ch { animation:pl-letter .52s cubic-bezier(.2,1.3,.4,1) calc(1.66s + var(--i) * 70ms) both; }
+    .pl-play .pl-dot { animation:pl-period .62s linear 2s both; }
+
+    @keyframes pl-drop {
+      0%   { opacity:0; transform:translateY(-34px) scale(0); }
+      16%  { opacity:1; transform:translateY(-34px) scale(1.2); animation-timing-function:ease-out; }
+      26%  { transform:translateY(-34px) scale(1); }
+      44%  { transform:translateY(-34px) scale(1); animation-timing-function:cubic-bezier(.55,0,1,.45); }
+      86%  { opacity:1; transform:translateY(0) scale(.9,1.1); }
+      97%  { opacity:1; transform:translateY(1px) scale(1.5,.6); }
+      100% { opacity:0; transform:translateY(1px) scale(1.5,.6); }
+    }
+    @keyframes pl-show { from { opacity:0; } to { opacity:1; } }
+    @keyframes pl-base { from { transform:scaleX(.16); } to { transform:scaleX(1); } }
+    @keyframes pl-rise { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+    @keyframes pl-fill { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    @keyframes pl-wave {
+      0%   { opacity:0; transform:scale(.45); }
+      30%  { opacity:1; }
+      100% { opacity:0; transform:scale(1.25); }
+    }
+    @keyframes pl-letter {
+      from { transform:translateY(105%) rotate(7deg); }
+      to   { transform:none; }
+    }
+    @keyframes pl-period {
+      0%   { opacity:0; transform:translateY(-2.6em); animation-timing-function:cubic-bezier(.55,0,1,.45); }
+      10%  { opacity:1; }
+      52%  { transform:translateY(0) scale(.85,1.2); animation-timing-function:ease-out; }
+      62%  { transform:translateY(0) scale(1.35,.65); animation-timing-function:ease-out; }
+      80%  { transform:translateY(-.32em) scale(.95,1.05); animation-timing-function:ease-in; }
+      92%  { transform:translateY(0) scale(1.12,.88); animation-timing-function:ease-out; }
+      100% { opacity:1; transform:none; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      #preloader { clip-path:none; transition:opacity .3s ease; }
+      #preloader.pl-out { clip-path:none; opacity:0; }
+    }
+  </style>
+  <script>
+    document.documentElement.classList.add('cone-loading');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ff8800');
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -268,6 +339,56 @@
 </head>
 
 <body class="antialiased">
+  <div id="preloader" aria-hidden="true">
+    <div class="pl-lockup">
+      <svg class="pl-mark" viewBox="0 0 48 43">
+        <path class="pl-body" d="M21 5h6l12 33H9Z" fill="#171717"/>
+        <path class="pl-s2" d="M18 15h12l3 7H15Z" fill="#fff1dc"/>
+        <path class="pl-s1" d="M12 30h24l2 6H10Z" fill="#fff1dc"/>
+        <rect class="pl-base" x="5" y="37" width="38" height="6" rx="3" fill="#171717"/>
+        <circle class="pl-drop" cx="24" cy="40" r="3" fill="#fff1dc"/>
+        <path class="pl-wave pl-w1" d="M17.07 1A8 8 0 0 1 30.93 1" fill="none" stroke="#fff1dc" stroke-width="2.2" stroke-linecap="round"/>
+        <path class="pl-wave pl-w2" d="M12.74-1.5A13 13 0 0 1 35.26-1.5" fill="none" stroke="#fff1dc" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div class="pl-word">
+        <span class="pl-mask"><span class="pl-ch" style="--i:0">c</span></span><span class="pl-mask"><span class="pl-ch" style="--i:1">o</span></span><span class="pl-mask"><span class="pl-ch" style="--i:2">n</span></span><span class="pl-mask"><span class="pl-ch" style="--i:3">e</span></span><span class="pl-dot"></span>
+      </div>
+    </div>
+  </div>
+  <script>
+    // The full story plays once per browser tab; later loads show the finished
+    // logo only until the player is ready. A click or key press skips ahead.
+    (() => {
+      const root = document.documentElement;
+      const pl = document.getElementById('preloader');
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let seen = false;
+      try { seen = sessionStorage.getItem('cone-intro') === '1'; sessionStorage.setItem('cone-intro', '1'); } catch {}
+      const story = !seen && !reduce;
+      pl.classList.add(story ? 'pl-play' : 'pl-instant');
+
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise(r => addEventListener('load', r, { once: true }));
+      const appReady = new Promise(r => addEventListener('cone:ready', r, { once: true }));
+      const storyDone = wait(story ? 2650 : 200);
+      const skip = new Promise(r => {
+        addEventListener('pointerdown', r, { once: true });
+        addEventListener('keydown', r, { once: true });
+      });
+
+      Promise.race([Promise.all([loaded, appReady]), wait(8000)])
+        .then(() => Promise.race([storyDone, skip]))
+        .then(() => {
+          const dot = pl.querySelector('.pl-dot').getBoundingClientRect();
+          pl.style.setProperty('--px', `${dot.left + dot.width / 2}px`);
+          pl.style.setProperty('--py', `${dot.top + dot.height / 2}px`);
+          root.classList.remove('cone-loading');
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#171717');
+          pl.classList.add('pl-out');
+          setTimeout(() => pl.remove(), reduce ? 350 : 800);
+        });
+    })();
+  </script>
   <!-- Static interface; only playlist entries and stream metadata are rendered by JavaScript. -->
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="absolute overflow-hidden" aria-hidden="true">
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/></symbol>
@@ -4844,7 +4965,7 @@
       applyPrefs();
       setImportTab('file');
       renderView();
-    });
+    }).finally(() => window.dispatchEvent(new Event('cone:ready')));
   });
   </script>
 </body>
