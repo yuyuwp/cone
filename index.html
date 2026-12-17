@@ -44,6 +44,10 @@
     .icon-btn { width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:7px; color:#aaa; flex-shrink:0; }
     .icon-btn:hover { background:#ffffff0b; color:#fff; }
     @media (max-width:359px) { .gh-link { display:none; } }
+    .gh-label { display:none; }
+    /* Make room for the GitHub link in a tight tablet header; shortcuts stay on "?" and in Settings. */
+    @media (min-width:768px) and (max-width:879px) { .kbd-btn { display:none; } }
+    @media (min-width:480px) and (max-width:767px), (min-width:960px) { .icon-btn.gh-link { width:auto; padding:0 10px; gap:8px; } .gh-label { display:inline; font-size:13px; } }
     .icon-btn[aria-pressed="true"] { color:#ff990f; background:#ff880016; }
 
     .nav-link { display:flex; align-items:center; gap:9px; padding:24px 3px; border-bottom:2px solid transparent; font-size:12px; font-weight:500; color:#939393; }
@@ -322,9 +326,9 @@
 
     <div class="flex items-center gap-3 max-md:gap-0 shrink-0">
       <a href="https://github.com/yuyuwp/cone" class="icon-btn gh-link" target="_blank" rel="noopener" aria-label="Cone is open source: view it on GitHub" title="Open source on GitHub">
-        <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>
+        <svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span class="gh-label">GitHub</span>
       </a>
-      <button type="button" class="icon-btn mobile-hide" data-open="shortcuts-dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+      <button type="button" class="icon-btn mobile-hide kbd-btn" data-open="shortcuts-dialog" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
         <svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg>
       </button>
       <button type="button" class="btn btn-primary mobile-hide" data-action="import">
