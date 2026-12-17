@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "cone-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-04-01",
+  // Each uploaded version otherwise stays reachable at its own preview URL,
+  // which would let old builds bypass newer protections.
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    // The sites allowed to use this proxy: replace the first address with your player's.
+    "ALLOWED_ORIGINS": "https://your-player.example.com,http://localhost,http://127.0.0.1"
+  },
+  // Requests per visitor IP per minute. One viewer uses about 20–60;
+  // this leaves room for a household watching several streams.
+  "ratelimits": [
+    {
+      "name": "LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 600, "period": 60 }
+    }
+  ]
+}
