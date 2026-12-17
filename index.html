@@ -10,11 +10,12 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171717'/%3E%3Cpath d='M28 11h8l15 39H13Z' fill='%23ff8800'/%3E%3Cpath d='M24 23h16l3 8H21Zm-6 16h28l3 8H15Z' fill='%23fff5e6'/%3E%3Crect x='8' y='49' width='48' height='6' rx='3' fill='%23ff8800'/%3E%3C/svg%3E">
   <!-- Preloader: plain CSS so it paints before Tailwind and the fonts arrive. -->
   <style>
-    html.cone-loading { background:#ff8800; }
+    html.cone-loading { background:#1f1f1f; }
     html.cone-loading body { overflow:hidden; }
-    #preloader { position:fixed; inset:0; z-index:2147483000; display:grid; place-items:center; background:#ff8800; color:#171717; cursor:default; -webkit-user-select:none; user-select:none;
-      clip-path:circle(150vmax at var(--px,50%) var(--py,50%)); transition:clip-path .75s cubic-bezier(.76,0,.24,1); }
-    #preloader.pl-out { clip-path:circle(0px at var(--px,50%) var(--py,50%)); pointer-events:none; }
+    #preloader { position:fixed; inset:0; z-index:2147483000; display:grid; place-items:center; background:#1f1f1f; color:#f5f5f5; cursor:default; -webkit-user-select:none; user-select:none;
+      transition:opacity .3s ease; }
+    #preloader.pl-out { pointer-events:none; }
+    #preloader.pl-fade { opacity:0; }
     .pl-lockup { display:flex; align-items:baseline; gap:clamp(12px,2.2vw,24px); }
     .pl-mark { width:clamp(72px,15vw,136px); height:auto; overflow:visible; }
     .pl-mark * { transform-box:fill-box; }
@@ -22,7 +23,7 @@
     /* Letters rise from behind their own baseline; clip-path keeps each glyph's baseline intact. */
     .pl-mask { display:inline-block; clip-path:inset(-.4em -.2em 0 -.2em); }
     .pl-ch { display:inline-block; }
-    .pl-dot { display:inline-block; width:.15em; height:.15em; margin-left:.06em; border-radius:50%; background:#fff1dc; transform-origin:50% 100%; }
+    .pl-dot { display:inline-block; width:.15em; height:.15em; margin-left:.06em; border-radius:50%; background:#ff8800; transform-origin:50% 100%; }
     .pl-drop { opacity:0; }
     .pl-wave { opacity:0; transform-box:view-box; transform-origin:24px 5px; }
 
@@ -71,13 +72,11 @@
       100% { opacity:1; transform:none; }
     }
     @media (prefers-reduced-motion:reduce) {
-      #preloader { clip-path:none; transition:opacity .3s ease; }
-      #preloader.pl-out { clip-path:none; opacity:0; }
     }
   </style>
   <script>
     document.documentElement.classList.add('cone-loading');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ff8800');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#1f1f1f');
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -342,13 +341,13 @@
   <div id="preloader" aria-hidden="true">
     <div class="pl-lockup">
       <svg class="pl-mark" viewBox="0 0 48 43">
-        <path class="pl-body" d="M21 5h6l12 33H9Z" fill="#171717"/>
+        <path class="pl-body" d="M21 5h6l12 33H9Z" fill="#ff8800"/>
         <path class="pl-s2" d="M18 15h12l3 7H15Z" fill="#fff1dc"/>
         <path class="pl-s1" d="M12 30h24l2 6H10Z" fill="#fff1dc"/>
-        <rect class="pl-base" x="5" y="37" width="38" height="6" rx="3" fill="#171717"/>
-        <circle class="pl-drop" cx="24" cy="40" r="3" fill="#fff1dc"/>
-        <path class="pl-wave pl-w1" d="M17.07 1A8 8 0 0 1 30.93 1" fill="none" stroke="#fff1dc" stroke-width="2.2" stroke-linecap="round"/>
-        <path class="pl-wave pl-w2" d="M12.74-1.5A13 13 0 0 1 35.26-1.5" fill="none" stroke="#fff1dc" stroke-width="2.2" stroke-linecap="round"/>
+        <rect class="pl-base" x="5" y="37" width="38" height="6" rx="3" fill="#ff8800"/>
+        <circle class="pl-drop" cx="24" cy="40" r="3" fill="#ff8800"/>
+        <path class="pl-wave pl-w1" d="M17.07 1A8 8 0 0 1 30.93 1" fill="none" stroke="#ff8800" stroke-width="2.2" stroke-linecap="round"/>
+        <path class="pl-wave pl-w2" d="M12.74-1.5A13 13 0 0 1 35.26-1.5" fill="none" stroke="#ff8800" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
       <div class="pl-word">
         <span class="pl-mask"><span class="pl-ch" style="--i:0">c</span></span><span class="pl-mask"><span class="pl-ch" style="--i:1">o</span></span><span class="pl-mask"><span class="pl-ch" style="--i:2">n</span></span><span class="pl-mask"><span class="pl-ch" style="--i:3">e</span></span><span class="pl-dot"></span>
@@ -378,15 +377,53 @@
 
       Promise.race([Promise.all([loaded, appReady]), wait(8000)])
         .then(() => Promise.race([storyDone, skip]))
-        .then(() => {
-          const dot = pl.querySelector('.pl-dot').getBoundingClientRect();
-          pl.style.setProperty('--px', `${dot.left + dot.width / 2}px`);
-          pl.style.setProperty('--py', `${dot.top + dot.height / 2}px`);
-          root.classList.remove('cone-loading');
-          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#171717');
-          pl.classList.add('pl-out');
-          setTimeout(() => pl.remove(), reduce ? 350 : 800);
+        .then(leave);
+
+      // The logo flies back to its place in the header while the backdrop
+      // clears, then hands over to the real header logo.
+      function leave() {
+        pl.getAnimations({ subtree: true }).forEach(a => a.finish());
+        root.classList.remove('cone-loading');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#171717');
+        pl.classList.add('pl-out');
+
+        const home = document.querySelector('#app-header > a');
+        const homeMark = home?.querySelector('svg');
+        const homeWord = home?.querySelector('span');
+        const markTo = homeMark?.getBoundingClientRect();
+        if (reduce || !homeWord?.firstChild || !markTo?.width) {
+          pl.classList.add('pl-fade');
+          setTimeout(() => pl.remove(), 350);
+          return;
+        }
+
+        // The first letter's glyph box lines the two wordmarks up exactly.
+        const glyph = node => { const r = document.createRange(); r.setStart(node, 0); r.setEnd(node, 1); return r.getBoundingClientRect(); };
+        const mark = pl.querySelector('.pl-mark'), word = pl.querySelector('.pl-word');
+        const markFrom = mark.getBoundingClientRect(), wordFrom = word.getBoundingClientRect();
+        const cFrom = glyph(word.querySelector('.pl-ch').firstChild), cTo = glyph(homeWord.firstChild);
+
+        const sMark = markTo.width / markFrom.width;
+        const sWord = cTo.height / cFrom.height;
+        const flyTo = (x, y, scale) => `translate(${x}px, ${y}px) scale(${scale})`;
+        const timing = { duration: 820, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' };
+
+        home.style.visibility = 'hidden';
+        mark.style.transformOrigin = word.style.transformOrigin = '0 0';
+        mark.animate([{ transform: 'none' }, { transform: flyTo(markTo.left - markFrom.left, markTo.top - markFrom.top, sMark) }], timing);
+        const landed = word.animate([{ transform: 'none' }, {
+          transform: flyTo(
+            cTo.left - (wordFrom.left + sWord * (cFrom.left - wordFrom.left)),
+            cTo.top - (wordFrom.top + sWord * (cFrom.top - wordFrom.top)),
+            sWord)
+        }], timing);
+        pl.animate([{ backgroundColor: '#1f1f1f' }, { backgroundColor: '#1f1f1f00' }], { duration: 640, delay: 140, easing: 'ease-in-out', fill: 'forwards' });
+
+        landed.finished.then(() => {
+          home.style.visibility = '';
+          pl.remove();
         });
+      }
     })();
   </script>
   <!-- Static interface; only playlist entries and stream metadata are rendered by JavaScript. -->
