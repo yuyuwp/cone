@@ -2,7 +2,21 @@
 
 **Your playlist. Your player.** Cone is a private M3U and IPTV player that runs entirely in the browser. It is one HTML file: no build step, no account and no server of its own.
 
-**▶ Try it now: [cone.htmlhost.co](https://cone.htmlhost.co)**
+**▶ Try it now: [cone.htmlhost.co](https://cone.htmlhost.co)** · **📱 Android APK: [GitHub Releases](https://github.com/yuyuwp/cone/releases)**
+
+## Android app
+
+Cone has an official native Android app in [`android/`](android/) built with Kotlin, Jetpack Compose, and AndroidX Media3 (ExoPlayer):
+
+- Direct HLS, DASH, MPEG-TS, and MP4 playback with custom `Referer`/`User-Agent` header support and no browser CORS limits.
+- Import M3U/M3U8 playlists from URL (including a one-tap `iptv-org` shortcut), local files, pasted text, or single stream URLs, and export M3U backups.
+- Live-edge status pill (orange when live, gray `Go live` when behind with lag readout), quality track selector, Picture-in-Picture, and fullscreen landscape mode.
+- Download the latest APK from [GitHub Releases](https://github.com/yuyuwp/cone/releases), or build locally:
+
+```sh
+cd android
+./gradlew assembleRelease
+```
 
 ## Features
 
