@@ -228,7 +228,6 @@ fun VideoStage(
 
     Box(
         modifier = modifier
-            .then(if (isFullscreen || isInPip) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
             .background(Color(0xFF090909))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

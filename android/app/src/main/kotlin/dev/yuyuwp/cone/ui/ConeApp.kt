@@ -9,10 +9,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
@@ -43,6 +46,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,14 +69,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import dev.yuyuwp.cone.data.Channel
 import dev.yuyuwp.cone.ui.theme.ConeAsh
-import dev.yuyuwp.cone.ui.theme.ConeBorder
-import dev.yuyuwp.cone.ui.theme.ConeCard
 import dev.yuyuwp.cone.ui.theme.ConeHeader
 import dev.yuyuwp.cone.ui.theme.ConeLine
 import dev.yuyuwp.cone.ui.theme.ConeMuted
 import dev.yuyuwp.cone.ui.theme.ConeOrange
 import dev.yuyuwp.cone.ui.theme.ConeOrangeLight
-import dev.yuyuwp.cone.ui.theme.ConePanel
 import dev.yuyuwp.cone.ui.theme.ConeSidebar
 import dev.yuyuwp.cone.ui.theme.ConeSignal
 import dev.yuyuwp.cone.ui.theme.ConeStage
@@ -232,17 +233,17 @@ private fun ConeTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 14.dp),
+                .height(52.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier.clickable { onSelectTab(AppTab.PLAYER) },
             ) {
-                ConeMark(size = 26.dp)
+                ConeMark(size = 24.dp)
                 Text(
                     text = buildAnnotatedString {
                         withStyle(SpanStyle(color = ConeSignal, fontWeight = FontWeight.SemiBold)) {
@@ -252,13 +253,13 @@ private fun ConeTopBar(
                             append(".")
                         }
                     },
-                    fontSize = 22.sp,
+                    fontSize = 20.sp,
                     letterSpacing = (-0.8).sp,
                 )
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TopNavItem("Player", Icons.Rounded.LiveTv, activeTab == AppTab.PLAYER) {
@@ -288,15 +289,15 @@ private fun TopNavItem(
             .clip(RoundedCornerShape(7.dp))
             .background(if (selected) ConeOrange.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 9.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = if (selected) ConeOrange else ConeAsh,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(15.dp),
         )
         Text(
             text = label,
@@ -317,103 +318,229 @@ private fun PlayerScreen(
     onToggleFullscreen: () -> Unit,
     onEnterPip: () -> Unit,
 ) {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(ConeStage),
     ) {
-        // Video Stage + Transport bar
-        VideoStage(
-            player = viewModel.playerManager.player,
-            channel = state.selectedChannel,
-            playback = state.playback,
-            fitMode = state.prefs.fitMode,
-            isFullscreen = false,
-            isInPip = false,
-            controlsVisible = controlsVisible,
-            onStageTap = onStageTap,
-            onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
-            onRetry = { viewModel.playerManager.retry() },
-        )
+        val isTwoPane = maxWidth >= 680.dp || (maxWidth > maxHeight && maxWidth >= 540.dp)
 
-        TransportBar(
-            playback = state.playback,
-            isFullscreen = false,
-            onPrevious = { viewModel.previousChannel() },
-            onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
-            onNext = { viewModel.nextChannel() },
-            onSeekBack = { viewModel.playerManager.seekBy(-10_000L) },
-            onSeekForward = { viewModel.playerManager.seekBy(10_000L) },
-            onSeekTo = { viewModel.playerManager.seekTo(it) },
-            onJumpToLive = { viewModel.playerManager.jumpToLive() },
-            onToggleMute = { viewModel.playerManager.toggleMute() },
-            onToggleLoop = { viewModel.toggleLoop() },
-            onSelectQuality = { viewModel.selectQuality(it) },
-            onEnterPip = onEnterPip,
-            onToggleFullscreen = onToggleFullscreen,
-        )
+        if (isTwoPane) {
+            // Tablet / Foldable / Landscape phone: side-by-side split layout (just like Cone web)
+            val sidebarWidth = (maxWidth * 0.34f).coerceIn(250.dp, 340.dp)
+            val playerPaneWidth = (maxWidth - sidebarWidth - 1.dp).coerceAtLeast(240.dp)
+            val ideal16x9 = playerPaneWidth * 9f / 16f
+            val maxStageHeight = (maxHeight - 132.dp).coerceAtLeast(180.dp)
+            val stageHeight = minOf(ideal16x9, maxStageHeight)
 
-        // Now playing bar
-        state.selectedChannel?.let { current ->
-            val isFav = current.id in state.favorites
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(ConeStage)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ChannelAvatar(channel = current, imageLoader = imageLoader, size = 38.dp, accent = true)
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = current.name,
-                        color = ConeSignal,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Row(modifier = Modifier.fillMaxSize()) {
+                // Left sidebar: full-height scrollable channel browser
+                ChannelBrowserList(
+                    state = state,
+                    imageLoader = imageLoader,
+                    viewModel = viewModel,
+                    includeNowPlayingHeader = false,
+                    modifier = Modifier
+                        .width(sidebarWidth)
+                        .fillMaxHeight()
+                        .background(ConeSidebar),
+                )
+
+                VerticalDivider(thickness = 1.dp, color = ConeLine)
+
+                // Right stage: scrollable video + transport + now playing
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(ConeStage)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    VideoStage(
+                        player = viewModel.playerManager.player,
+                        channel = state.selectedChannel,
+                        playback = state.playback,
+                        fitMode = state.prefs.fitMode,
+                        isFullscreen = false,
+                        isInPip = false,
+                        controlsVisible = controlsVisible,
+                        onStageTap = onStageTap,
+                        onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
+                        onRetry = { viewModel.playerManager.retry() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(stageHeight),
                     )
-                    val meta = buildList {
-                        add(current.group)
-                        if (!current.credit.isNullOrBlank()) add(current.credit)
-                        add(
-                            when {
-                                state.playback.errorMessage != null -> "Error"
-                                state.playback.isBuffering -> "Buffering…"
-                                state.playback.isPlaying && state.playback.isLive -> "Playing live"
-                                state.playback.isPlaying -> "Playing"
-                                else -> "Ready"
-                            },
+
+                    TransportBar(
+                        playback = state.playback,
+                        isFullscreen = false,
+                        onPrevious = { viewModel.previousChannel() },
+                        onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
+                        onNext = { viewModel.nextChannel() },
+                        onSeekBack = { viewModel.playerManager.seekBy(-10_000L) },
+                        onSeekForward = { viewModel.playerManager.seekBy(10_000L) },
+                        onSeekTo = { viewModel.playerManager.seekTo(it) },
+                        onJumpToLive = { viewModel.playerManager.jumpToLive() },
+                        onToggleMute = { viewModel.playerManager.toggleMute() },
+                        onToggleLoop = { viewModel.toggleLoop() },
+                        onSelectQuality = { viewModel.selectQuality(it) },
+                        onEnterPip = onEnterPip,
+                        onToggleFullscreen = onToggleFullscreen,
+                    )
+
+                    state.selectedChannel?.let { current ->
+                        NowPlayingBar(
+                            channel = current,
+                            state = state,
+                            imageLoader = imageLoader,
+                            onToggleFavorite = { viewModel.toggleFavorite(current.id) },
                         )
-                    }.joinToString(" · ")
-                    Text(
-                        text = meta,
-                        color = ConeAsh,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    }
                 }
-                IconButton(onClick = { viewModel.toggleFavorite(current.id) }) {
-                    Icon(
-                        imageVector = if (isFav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = if (isFav) "Remove favorite" else "Add favorite",
-                        tint = if (isFav) ConeOrange else ConeAsh,
+            }
+        } else {
+            // Portrait phone: pinned player + transport (capped height), single scrollable list below
+            val ideal16x9 = maxWidth * 9f / 16f
+            val stageHeight = minOf(ideal16x9, (maxHeight * 0.36f).coerceAtLeast(170.dp))
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                VideoStage(
+                    player = viewModel.playerManager.player,
+                    channel = state.selectedChannel,
+                    playback = state.playback,
+                    fitMode = state.prefs.fitMode,
+                    isFullscreen = false,
+                    isInPip = false,
+                    controlsVisible = controlsVisible,
+                    onStageTap = onStageTap,
+                    onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
+                    onRetry = { viewModel.playerManager.retry() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(stageHeight),
+                )
+
+                TransportBar(
+                    playback = state.playback,
+                    isFullscreen = false,
+                    onPrevious = { viewModel.previousChannel() },
+                    onTogglePlayPause = { viewModel.playerManager.togglePlayPause() },
+                    onNext = { viewModel.nextChannel() },
+                    onSeekBack = { viewModel.playerManager.seekBy(-10_000L) },
+                    onSeekForward = { viewModel.playerManager.seekBy(10_000L) },
+                    onSeekTo = { viewModel.playerManager.seekTo(it) },
+                    onJumpToLive = { viewModel.playerManager.jumpToLive() },
+                    onToggleMute = { viewModel.playerManager.toggleMute() },
+                    onToggleLoop = { viewModel.toggleLoop() },
+                    onSelectQuality = { viewModel.selectQuality(it) },
+                    onEnterPip = onEnterPip,
+                    onToggleFullscreen = onToggleFullscreen,
+                )
+
+                HorizontalDivider(color = ConeLine)
+
+                // Everything below the transport bar scrolls together as one smooth list!
+                ChannelBrowserList(
+                    state = state,
+                    imageLoader = imageLoader,
+                    viewModel = viewModel,
+                    includeNowPlayingHeader = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .background(ConeSidebar),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingBar(
+    channel: Channel,
+    state: ConeUiState,
+    imageLoader: ImageLoader,
+    onToggleFavorite: () -> Unit,
+) {
+    val isFav = channel.id in state.favorites
+    Column(modifier = Modifier.fillMaxWidth().background(ConeStage)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ChannelAvatar(channel = channel, imageLoader = imageLoader, size = 36.dp, accent = true)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = channel.name,
+                    color = ConeSignal,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val meta = buildList {
+                    add(channel.group)
+                    if (!channel.credit.isNullOrBlank()) add(channel.credit)
+                    add(
+                        when {
+                            state.playback.errorMessage != null -> "Error"
+                            state.playback.isBuffering -> "Buffering…"
+                            state.playback.isPlaying && state.playback.isLive -> "Playing live"
+                            state.playback.isPlaying -> "Playing"
+                            else -> "Ready"
+                        },
+                    )
+                }.joinToString(" · ")
+                Text(
+                    text = meta,
+                    color = ConeAsh,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    imageVector = if (isFav) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = if (isFav) "Remove favorite" else "Add favorite",
+                    tint = if (isFav) ConeOrange else ConeAsh,
+                )
+            }
+        }
+        HorizontalDivider(color = ConeLine)
+    }
+}
+
+@Composable
+private fun ChannelBrowserList(
+    state: ConeUiState,
+    imageLoader: ImageLoader,
+    viewModel: ConeViewModel,
+    includeNowPlayingHeader: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = 20.dp),
+    ) {
+        if (includeNowPlayingHeader) {
+            state.selectedChannel?.let { current ->
+                item(key = "now-playing") {
+                    NowPlayingBar(
+                        channel = current,
+                        state = state,
+                        imageLoader = imageLoader,
+                        onToggleFavorite = { viewModel.toggleFavorite(current.id) },
                     )
                 }
             }
-            HorizontalDivider(color = ConeLine)
         }
 
-        // Channel browser
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .background(ConeSidebar),
-        ) {
-            // Search + filters
+        item(key = "browser-controls") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -424,7 +551,14 @@ private fun PlayerScreen(
                     value = state.searchQuery,
                     onValueChange = { viewModel.setSearchQuery(it) },
                     placeholder = { Text("Find a channel…", color = ConeMuted, fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = ConeMuted, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = ConeMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchQuery("") }, modifier = Modifier.size(28.dp)) {
@@ -445,6 +579,25 @@ private fun PlayerScreen(
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                // Playlist selector chips when user has imported multiple playlists
+                if (state.playlists.size > 1) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        CategoryChip("All playlists", state.selectedPlaylistId == "all") {
+                            viewModel.setSelectedPlaylist("all")
+                        }
+                        state.playlists.forEach { pl ->
+                            CategoryChip(pl.name, state.selectedPlaylistId == pl.id) {
+                                viewModel.setSelectedPlaylist(pl.id)
+                            }
+                        }
+                    }
+                }
 
                 Row(
                     modifier = Modifier
@@ -483,38 +636,36 @@ private fun PlayerScreen(
                     }
                 }
             }
+        }
 
-            if (state.filteredChannels.isEmpty()) {
+        if (state.filteredChannels.isEmpty()) {
+            item(key = "empty-channels") {
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("No channels match", color = ConeSignal, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(4.dp))
-                        Text("Try clearing your search or switching tabs.", color = ConeAsh, fontSize = 11.sp)
+                        Text("Try clearing your search or switching filters.", color = ConeAsh, fontSize = 11.sp)
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    items(state.filteredChannels, key = { it.id }) { channel ->
-                        val selected = channel.id == state.selectedChannel?.id
-                        val fav = channel.id in state.favorites
-                        ChannelRow(
-                            channel = channel,
-                            imageLoader = imageLoader,
-                            selected = selected,
-                            favorite = fav,
-                            onClick = { viewModel.selectChannel(channel, autoPlay = true) },
-                            onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
-                        )
-                    }
+            }
+        } else {
+            items(state.filteredChannels, key = { it.id }) { channel ->
+                val selected = channel.id == state.selectedChannel?.id
+                val fav = channel.id in state.favorites
+                Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
+                    ChannelRow(
+                        channel = channel,
+                        imageLoader = imageLoader,
+                        selected = selected,
+                        favorite = fav,
+                        onClick = { viewModel.selectChannel(channel, autoPlay = true) },
+                        onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
+                    )
                 }
             }
         }
